@@ -37,7 +37,7 @@
           nwr["amenity"="fuel"](around:${radius},${lat},${lon});
           nwr["shop"="supermarket"](around:${radius},${lat},${lon});
         );
-        out body;`;
+        out center;`;
     }
 
     async function fetchPOIs(lat, lon, radius = 500) {

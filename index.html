@@ -12,76 +12,151 @@
       padding: 8px 12px; border-radius: 6px;
       font-family: sans-serif; font-size: 13px; z-index: 999;
     }
+    #selector {
+      position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+      padding: 10px 16px; border-radius: 8px; border: none;
+      font-family: sans-serif; font-size: 15px;
+      background: rgba(0,0,0,0.75); color: white;
+      z-index: 999; min-width: 220px;
+    }
   </style>
-  <script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
-  <script src="https://raw.githack.com/AR-js-org/AR.js/3.4.5/aframe/build/aframe-ar.js"></script>
-  <script src="https://unpkg.com/aframe-look-at-component@0.8.0/dist/aframe-look-at-component.min.js"></script>
+  <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/ar.js@3.4.5/aframe/build/aframe-ar.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/aframe-look-at-component@1.1.0/dist/aframe-look-at-component.min.js"></script>
 </head>
 <body>
-  <a-scene
+  <a-scene embedded
            arjs="sourceType: webcam; debugUIEnabled: false; trackingMethod: best; facingMode: environment;"
            vr-mode-ui="enabled: false">
     <a-camera gps-camera="minDistance: 0; maxDistance: 2000" rotation-reader></a-camera>
     <a-entity id="pois"></a-entity>
   </a-scene>
+
+  <select id="selector">
+    <optgroup label="Alimentation">
+      <option value="supermarket">🛒 Supermarché</option>
+      <option value="restaurant">🍽️ Restaurant</option>
+      <option value="fast_food">🍔 Fast-food</option>
+      <option value="cafe">☕ Café</option>
+      <option value="bar">🍺 Bar</option>
+      <option value="bakery">🥖 Boulangerie</option>
+    </optgroup>
+    <optgroup label="Services">
+      <option value="fuel">⛽ Station-service</option>
+      <option value="pharmacy">💊 Pharmacie</option>
+      <option value="atm">🏧 Distributeur</option>
+      <option value="bank">🏦 Banque</option>
+      <option value="post_office">📮 Poste</option>
+      <option value="police">👮 Police</option>
+      <option value="parking">🅿️ Parking</option>
+      <option value="bus_stop">🚌 Arrêt de bus</option>
+    </optgroup>
+    <optgroup label="Santé">
+      <option value="hospital">🏥 Hôpital</option>
+      <option value="clinic">🏥 Clinique</option>
+      <option value="doctors">🩺 Médecin</option>
+    </optgroup>
+    <optgroup label="Loisirs & autres">
+      <option value="hotel">🏨 Hôtel</option>
+      <option value="park">🌳 Parc</option>
+      <option value="cinema">🎬 Cinéma</option>
+      <option value="library">📚 Bibliothèque</option>
+    </optgroup>
+  </select>
+
   <div id="status">Initialisation…</div>
 
   <script>
-    const ICONS  = { restaurant:'🍽️', fuel:'⛽', supermarket:'🛒', default:'📍' };
-    const LABELS = { restaurant:'Restaurant', fuel:'Station-service', supermarket:'Supermarché' };
+    const CATEGORIES = {
+      supermarket: { filter: 'nwr["shop"="supermarket"]',   icon: '🛒' },
+      restaurant:  { filter: 'nwr["amenity"="restaurant"]', icon: '🍽️' },
+      fast_food:   { filter: 'nwr["amenity"="fast_food"]',  icon: '🍔' },
+      cafe:        { filter: 'nwr["amenity"="cafe"]',       icon: '☕' },
+      bar:         { filter: 'nwr["amenity"="bar"]',        icon: '🍺' },
+      bakery:      { filter: 'nwr["shop"="bakery"]',        icon: '🥖' },
+      fuel:        { filter: 'nwr["amenity"="fuel"]',       icon: '⛽' },
+      pharmacy:    { filter: 'nwr["amenity"="pharmacy"]',   icon: '💊' },
+      atm:         { filter: 'nwr["amenity"="atm"]',        icon: '🏧' },
+      bank:        { filter: 'nwr["amenity"="bank"]',       icon: '🏦' },
+      post_office: { filter: 'nwr["amenity"="post_office"]', icon: '📮' },
+      police:      { filter: 'nwr["amenity"="police"]',     icon: '👮' },
+      parking:     { filter: 'nwr["amenity"="parking"]',    icon: '🅿️' },
+      bus_stop:    { filter: 'nwr["highway"="bus_stop"]',   icon: '🚌' },
+      hospital:    { filter: 'nwr["amenity"="hospital"]',   icon: '🏥' },
+      clinic:      { filter: 'nwr["amenity"="clinic"]',     icon: '🏥' },
+      doctors:     { filter: 'nwr["amenity"="doctors"]',    icon: '🩺' },
+      hotel:       { filter: 'nwr["tourism"="hotel"]',      icon: '🏨' },
+      park:        { filter: 'nwr["leisure"="park"]',       icon: '🌳' },
+      cinema:      { filter: 'nwr["amenity"="cinema"]',     icon: '🎬' },
+      library:     { filter: 'nwr["amenity"="library"]',    icon: '📚' }
+    };
 
-    function overpassQuery(lat, lon, radius) {
+    const RADIUS = 200;
+    let userLat = null, userLon = null;
+
+    function overpassQuery(lat, lon, category) {
       return `[out:json][timeout:25];
-        (
-          nwr["amenity"="restaurant"](around:${radius},${lat},${lon});
-          nwr["amenity"="fuel"](around:${radius},${lat},${lon});
-          nwr["shop"="supermarket"](around:${radius},${lat},${lon});
-        );
+        ${CATEGORIES[category].filter}(around:${RADIUS},${lat},${lon});
         out center;`;
     }
 
-    async function fetchPOIs(lat, lon, radius = 500) {
+    async function fetchPOIs(lat, lon, category) {
       const res = await fetch('https://overpass-api.de/api/interpreter', {
         method: 'POST',
-        body: 'data=' + encodeURIComponent(overpassQuery(lat, lon, radius))
+        body: 'data=' + encodeURIComponent(overpassQuery(lat, lon, category))
       });
       if (!res.ok) throw new Error('Overpass ' + res.status);
       return (await res.json()).elements;
     }
 
-    function addPOI(lat, lon, name, type) {
-      const icon = ICONS[type] || ICONS.default;
+    function clearPOIs() {
+      const container = document.querySelector('#pois');
+      while (container.firstChild) container.removeChild(container.firstChild);
+    }
+
+    function addPOI(lat, lon, name, icon) {
       const el = document.createElement('a-entity');
       el.setAttribute('gps-entity-place', `latitude: ${lat}; longitude: ${lon};`);
       el.setAttribute('look-at', '[gps-camera]');
       el.setAttribute('text', {
-        value: `${icon} ${name || LABELS[type] || 'POI'}`,
+        value: `${icon} ${name || ''}`,
         align: 'center', color: 'white',
         width: 200, font: 'kelsonsans'
       });
-      
       document.querySelector('#pois').appendChild(el);
     }
 
-    async function init() {
+    async function loadCategory(category) {
       const status = document.getElementById('status');
-      status.textContent = 'Localisation…';
-      if (!navigator.geolocation) { status.textContent = 'Géoloc non supportée'; return; }
+      if (userLat === null) { status.textContent = 'Localisation en cours…'; return; }
+      clearPOIs();
+      status.textContent = '🔍 Recherche…';
+      try {
+        const pois = await fetchPOIs(userLat, userLon, category);
+        const icon = CATEGORIES[category].icon;
+        let count = 0;
+        pois.forEach(p => {
+          const lat = p.lat ?? p.center?.lat;
+          const lon = p.lon ?? p.center?.lon;
+          if (lat && lon) { addPOI(lat, lon, p.tags?.name || '', icon); count++; }
+        });
+        status.textContent = `${count} POI trouvés`;
+      } catch (e) {
+        status.textContent = 'Erreur: ' + e.message;
+      }
+    }
 
-      navigator.geolocation.getCurrentPosition(async ({ coords }) => {
-        const { latitude, longitude } = coords;
-        status.textContent = `📍 ${latitude.toFixed(5)}, ${longitude.toFixed(5)} — recherche POI…`;
-        try {
-          const pois = await fetchPOIs(latitude, longitude, 200);
-          status.textContent = `${pois.length} POI trouvés — ${latitude.toFixed(4)}, ${longitude.toFixed(4)} (±${Math.round(coords.accuracy)} m)`;
-          pois.forEach(p => addPOI(
-            p.lat, p.lon,
-            p.tags?.name || '',
-            p.tags?.amenity || p.tags?.shop || 'default'
-          ));
-        } catch (e) {
-          status.textContent = 'Erreur: ' + e.message;
-        }
+    function init() {
+      const status = document.getElementById('status');
+      const selector = document.getElementById('selector');
+      status.textContent = 'Localisation…';
+      selector.addEventListener('change', () => loadCategory(selector.value));
+
+      if (!navigator.geolocation) { status.textContent = 'Géoloc non supportée'; return; }
+      navigator.geolocation.getCurrentPosition(({ coords }) => {
+        userLat = coords.latitude;
+        userLon = coords.longitude;
+        loadCategory(selector.value);
       }, err => {
         status.textContent = 'Erreur GPS: ' + err.message;
       }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
@@ -93,4 +168,3 @@
   </script>
 </body>
 </html>
-

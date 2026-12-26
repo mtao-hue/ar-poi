@@ -84,12 +84,12 @@
     const RADIUS_M = 500;
     const TEXT_WIDTH = 200;
     const CATEGORIES = {
-      supermarket: { filter: 'nwr["shop"="supermarket"]', icon: '🛒', label: 'Supermarché' },
+      supermarket: { filter: 'nwr["shop"~"^(supermarket|convenience)$"]', icon: '🛒', label: 'Supermarché' },
       restaurant:  { filter: 'nwr["amenity"="restaurant"]', icon: '🍽', label: 'Restaurant' },
       fast_food:   { filter: 'nwr["amenity"="fast_food"]', icon: '🍔', label: 'Fast-food' },
       cafe:        { filter: 'nwr["amenity"="cafe"]', icon: '☕', label: 'Café' },
       bar:         { filter: 'nwr["amenity"="bar"]', icon: '🍺', label: 'Bar' },
-      bakery:      { filter: 'nwr["shop"="bakery"]', icon: '🥖', label: 'Boulangerie' },
+      bakery:      { filter: 'nwr["shop"~"^(bakery|pastry)$"]', icon: '🥖', label: 'Boulangerie' },
       fuel:        { filter: 'nwr["amenity"="fuel"]', icon: '⛽', label: 'Station-service' },
       pharmacy:    { filter: 'nwr["amenity"="pharmacy"]', icon: '💊', label: 'Pharmacie' },
       atm:         { filter: 'nwr["amenity"="atm"]', icon: '🏧', label: 'Distributeur' },
@@ -140,7 +140,7 @@
         poisContainer.appendChild(entity);
         count++;
       }
-      setStatus(`${count} POI trouvés (${cat.label}, ${RADIUS_M} m)`);
+      setStatus(`${count} POI trouvés (${cat.label}, ${RADIUS_M} m)` + elements.slice(0,10).map(e => "; " + (e.tags?.name || "sans nom") + " " + distM(lat0, lon0, e.lat ?? e.center.lat, e.lon ?? e.center.lon) + " m").join(""));
     }
 
     async function fetchPois(lat, lon) {

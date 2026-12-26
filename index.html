@@ -72,7 +72,7 @@
         const { latitude, longitude } = coords;
         status.textContent = `📍 ${latitude.toFixed(5)}, ${longitude.toFixed(5)} — recherche POI…`;
         try {
-          const pois = await fetchPOIs(latitude, longitude, 500);
+          const pois = await fetchPOIs(latitude, longitude, 2000);
           status.textContent = `${pois.length} POI trouvés`;
           pois.forEach(p => addPOI(
             p.lat, p.lon,

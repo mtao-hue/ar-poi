@@ -140,7 +140,7 @@
         poisContainer.appendChild(entity);
         count++;
       }
-      setStatus(`${count} POI trouvés (${cat.label}, ${RADIUS_M} m)` + elements.slice(0,10).map(e => "; " + (e.tags?.name || "sans nom") + " " + distM(lat0, lon0, e.lat ?? e.center.lat, e.lon ?? e.center.lon) + " m").join(""));
+      setStatus(`${count} POI trouvés (${cat.label}, ${RADIUS_M} m)` + [...elements].sort((a,b) => distM(lat0,lon0,a.lat ?? a.center.lat,a.lon ?? a.center.lon) - distM(lat0,lon0,b.lat ?? b.center.lat,b.lon ?? b.center.lon)).slice(0,30).map(e => "; " + (e.tags?.name || "sans nom") + " " + distM(lat0, lon0, e.lat ?? e.center.lat, e.lon ?? e.center.lon) + " m").join(""));
     }
 
     async function fetchPois(lat, lon) {

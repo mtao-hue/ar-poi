@@ -144,37 +144,47 @@
     }
 
     async function fetchPois(lat, lon) {
-  if (isFetching) return;
-  const type = selectorEl.value;
-  const cat = CATEGORIES[type] || CATEGORIES.supermarket;
-  let key = localStorage.getItem('tomtomKey');
-  if (!key) {
-    key = (prompt('Clé API TomTom') || '').trim();
-    if (!key) return setStatus('Clé TomTom manquante');
-    localStorage.setItem('tomtomKey', key);
-  }
-  isFetching = true;
-  setStatus('Recherche ' + cat.label + '…');
-  const words = { fast_food: 'fast food', fuel: 'petrol station', atm: 'cash dispenser',
-    post_office: 'post office', police: 'police station', bus_stop: 'bus stop', doctors: 'doctor' };
-  const url = 'https://api.tomtom.com/search/2/categorySearch/'
-    + encodeURIComponent(words[type] || type) + '.json?key=' + encodeURIComponent(key)
-    + '&lat=' + lat + '&lon=' + lon + '&radius=' + RADIUS_M + '&limit=100&language=fr-FR';
-  try {
-    const res = await fetch(url);
-    if (res.status === 403) localStorage.removeItem('tomtomKey');
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    renderPois(data.results.map(r => ({ lat: r.position.lat, lon: r.position.lon,
-      tags: { name: r.poi && r.poi.name } })), lat, lon, cat);
-  } catch (e) {
-    setStatus('Erreur TomTom : ' + e.message);
-  } finally {
-    isFetching = false;
-  }
-}
+      if (isFetching) return;
+      isFetching = true;
+      const cat = CATEGORIES[selectorEl.value] || CATEGORIES.supermarket;
+      setStatus(`Recherche ${cat.label}…`);
+      const q = `[out:json][timeout:25];(${cat.filter}(around:${RADIUS_M},${lat},${lon}););out center;`;
+      try {
+        const endpoints = [
+          'https://overpass-api.de/api/interpreter',
+          'https://overpass.kumi.systems/api/interpreter',
+          'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
+        ];
+        let data = null; const errs = [];
+        for (const url of endpoints) {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 30000);
+          try {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+              body: 'data=' + encodeURIComponent(q),
+              signal: ctrl.signal
+            });
+            clearTimeout(timer);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            data = await res.json();
+            break;
+          } catch (err) {
+            clearTimeout(timer);
+            errs.push(new URL(url).hostname + ' : ' + err.message); setStatus(errs.join(' | '));
+          }
+        }
+        if (!data) throw new Error(errs.join(' | '));
+        renderPois(data.elements || [], lat, lon, cat);
+      } catch (e) {
+        setStatus('Erreur Overpass : ' + e.message);
+      } finally {
+        isFetching = false;
+      }
+    }
 
-selectorEl.addEventListener('change', () => {
+    selectorEl.addEventListener('change', () => {
       clearPois();
       if (lastCoords) fetchPois(lastCoords.latitude, lastCoords.longitude);
       else setStatus('En attente du GPS…');
@@ -183,9 +193,8 @@ selectorEl.addEventListener('change', () => {
     window.addEventListener('gps-camera-update-position', (ev) => {
       const c = ev.detail?.position;
       if (!c) return;
-      const moved = !window.fetchedAt || distM(window.fetchedAt.latitude, window.fetchedAt.longitude, c.latitude, c.longitude) >= 100;
+      const moved = !lastCoords || distM(lastCoords.latitude, lastCoords.longitude, c.latitude, c.longitude) >= 15;
       lastCoords = { latitude: c.latitude, longitude: c.longitude };
-      if (moved) window.fetchedAt = lastCoords;
       if (moved) fetchPois(c.latitude, c.longitude);
     });
   </script>

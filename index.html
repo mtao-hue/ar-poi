@@ -81,7 +81,7 @@
   </a-scene>
 
   <script>
-    const RADIUS_M = 500;
+    const RADIUS_M = 1000;
     const TEXT_WIDTH = 200;
     const CATEGORIES = {
       supermarket: { filter: 'nwr["shop"~"^(supermarket|convenience)$"]', icon: '🛒', label: 'Supermarché' },
@@ -145,7 +145,7 @@
 
     async function fetchPois(lat, lon) {
       if (isFetching) return;
-      isFetching = true;
+      isFetching = true; window.fetchedAt = {latitude: lat, longitude: lon};
       const cat = CATEGORIES[selectorEl.value] || CATEGORIES.supermarket;
       setStatus(`Recherche ${cat.label}…`);
       const q = `[out:json][timeout:25];(${cat.filter}(around:${RADIUS_M},${lat},${lon}););out center;`;
@@ -193,7 +193,7 @@
     window.addEventListener('gps-camera-update-position', (ev) => {
       const c = ev.detail?.position;
       if (!c) return;
-      const moved = !lastCoords || distM(lastCoords.latitude, lastCoords.longitude, c.latitude, c.longitude) >= 15;
+      const moved = !window.fetchedAt || distM(window.fetchedAt.latitude, window.fetchedAt.longitude, c.latitude, c.longitude) >= 15;
       lastCoords = { latitude: c.latitude, longitude: c.longitude };
       if (moved) fetchPois(c.latitude, c.longitude);
     });

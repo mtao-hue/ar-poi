@@ -11,7 +11,7 @@ js.onload = () => {
   navigator.geolocation.watchPosition(p => {
     const here = [p.coords.latitude, p.coords.longitude];
     if (!map) {
-      map = L.map(box).setView(here, 17);
+      map = L.map(box).setView(here, 15); window.minimap = map;
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
         { attribution: '© OpenStreetMap' }).addTo(map);
       me = L.circleMarker(here, { radius: 7 }).addTo(map);

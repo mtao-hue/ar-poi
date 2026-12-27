@@ -1,13 +1,13 @@
 const box = document.createElement('input');
 box.type = 'search';
 box.placeholder = 'Que cherches-tu ?';
-box.style.cssText = 'position:fixed;top:60px;left:10%;width:80%;padding:10px;z-index:999;border-radius:8px;border:0';
+box.style.cssText = 'position:fixed;top:10px;left:10%;width:80%;padding:10px;z-index:999;border-radius:8px;border:0';
 document.body.appendChild(box);
 const mots = { boulangerie: 'bakery', 'supermarché': 'supermarket|convenience', 'fast food': 'fast_food', 'café': 'cafe', pharmacie: 'pharmacy', banque: 'bank' };
 const parMenu = fetchPois;
 let texte = '';
 fetchPois = async (lat, lon) => {
-  if (!texte) return parMenu(lat, lon);
+  if (!texte) return setStatus('Tape ta recherche en haut');
   window.fetchedAt = { latitude: lat, longitude: lon };
   const demande = texte;
   const mot = mots[demande] || demande;
@@ -30,3 +30,4 @@ box.addEventListener('change', () => {
   else setStatus('En attente du GPS…');
 });
 selectorEl.addEventListener('change', () => { texte = ''; box.value = ''; }, true);
+selectorEl.style.display = 'none';

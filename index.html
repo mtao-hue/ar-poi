@@ -67,7 +67,7 @@
       <option value="park">🌳 Parc</option>
       <option value="cinema">🎬 Cinéma</option>
       <option value="library">📚 Bibliothèque</option>
-      <option value="mosque">🕌 Mosquée</option>
+      <option value="street">🛣 Rues et routes</option><option value="mosque">🕌 Mosquée</option>
     </optgroup>
   </select>
 
@@ -105,6 +105,7 @@
       park:        { filter: 'nwr["leisure"="park"]', icon: '🌳', label: 'Parc' },
       cinema:      { filter: 'nwr["amenity"="cinema"]', icon: '🎬', label: 'Cinéma' },
       library:     { filter: 'nwr["amenity"="library"]', icon: '📚', label: 'Bibliothèque' },
+      street: { filter: `way["highway"]["name"]`, icon: `🛣`, label: `Rue` },
       mosque:      { filter: 'nwr["amenity"="place_of_worship"]["religion"="muslim"]', icon: '🕌', label: 'Mosquée' }
     };
 
@@ -121,7 +122,8 @@
     };
     const clearPois = () => { while (poisContainer.firstChild) poisContainer.removeChild(poisContainer.firstChild); };
 
-    function renderPois(elements, lat0, lon0, cat) {
+    function nearest(els, la, lo) { const best = {}, d = p => distM(la, lo, p.lat, p.lon); return els.flatMap(e => { if (!e.geometry) return [e]; const p = e.geometry.reduce((a, b) => d(b) < d(a) ? b : a), n = e.tags.name; if (!best[n] || d(p) < d(best[n])) best[n] = {lat: p.lat, lon: p.lon, tags: e.tags}; return []; }).concat(Object.values(best).filter(x => d(x) < 200)); }
+    function renderPois(elements, lat0, lon0, cat) { elements = nearest(elements, lat0, lon0);
       clearPois();
       let count = 0;
       for (const el of elements) {
@@ -148,7 +150,7 @@
       isFetching = true; window.fetchedAt = {latitude: lat, longitude: lon};
       const cat = CATEGORIES[selectorEl.value] || CATEGORIES.supermarket;
       setStatus(`Recherche ${cat.label}…`);
-      const q = `[out:json][timeout:25];(${cat.filter}(around:${RADIUS_M},${lat},${lon}););out center;`;
+      const q = `[out:json][timeout:25];(${cat.filter}(around:${RADIUS_M},${lat},${lon}););out ${selectorEl.value === "street" ? "geom" : "center"};`;
       try {
         const endpoints = [
           'https://overpass-api.de/api/interpreter',

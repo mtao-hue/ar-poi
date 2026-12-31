@@ -78,12 +78,12 @@
   <a-scene
     vr-mode-ui="enabled: false"
     arjs="sourceType: webcam; debugUIEnabled: false; trackingMethod: best; facingMode: environment;">
-    <a-camera gps-camera="minDistance: 0; maxDistance: 2000" rotation-reader></a-camera>
+    <a-camera gps-camera="minDistance: 0; maxDistance: 6000" rotation-reader></a-camera>
     <a-entity id="pois"></a-entity>
   </a-scene>
 
   <script>
-    const RADIUS_M = 1000;
+    let RADIUS_M = 1000;
     const TEXT_WIDTH = 200;
     const CATEGORIES = {
       supermarket: { filter: 'nwr["shop"~"^(supermarket|convenience)$"]', icon: '🛒', label: 'Supermarché' },
@@ -207,5 +207,6 @@
 <script src="arrows.js"></script>
 <script src="guide.js"></script>
 <script src="pins.js?v=10"></script>
+<script src="route.js"></script>
 </body>
 </html>

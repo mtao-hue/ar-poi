@@ -13,7 +13,7 @@ fetchPois = async (lat, lon) => {
   const mot = mots[demande] || demande;
   const q = `[out:json][timeout:25];nwr(around:${RADIUS_M},${lat},${lon})[~"^(name|brand|shop|amenity|cuisine|leisure|tourism|office|craft)$"~"${mot}",i];out center 100;`;
   setStatus('Recherche ' + demande + '…');
-  for (const url of ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter']) {
+  for (const url of ['https://overpass-api.de/api/interpreter']) {
     try {
       const r = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: q }) });
       if (!r.ok) throw new Error('HTTP ' + r.status);

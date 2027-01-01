@@ -197,7 +197,7 @@
     window.addEventListener('gps-camera-update-position', (ev) => {
       const c = ev.detail?.position;
       if (!c) return;
-      const moved = !window.fetchedAt || distM(window.fetchedAt.latitude, window.fetchedAt.longitude, c.latitude, c.longitude) >= 15;
+      const moved = !window.fetchedAt || distM(window.fetchedAt.latitude, window.fetchedAt.longitude, c.latitude, c.longitude) >= 100;
       lastCoords = { latitude: c.latitude, longitude: c.longitude };
       if (moved) fetchPois(c.latitude, c.longitude);
     });
@@ -208,5 +208,7 @@
 <script src="guide.js"></script>
 <script src="pins.js?v=10"></script>
 <script src="route.js"></script>
+<script src="net.js"></script>
+<script src="rot.js"></script>
 </body>
 </html>

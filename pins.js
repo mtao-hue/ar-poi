@@ -9,7 +9,7 @@ setInterval(() => {
   if (!window.minimap) return;
   couche = couche || L.layerGroup().addTo(window.minimap);
   couche.clearLayers();
-  for (const p of points) {
+  for (const p of points) { if (cible && (cible.lat !== p.lat || cible.lon !== p.lon)) continue;
     const choisi = cible && cible.lat === p.lat && cible.lon === p.lon;
     const texteBulle = document.createElement('span');
     texteBulle.textContent = p.nom;

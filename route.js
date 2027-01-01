@@ -77,3 +77,7 @@ setInterval(() => {
     : v.sens === 'uturn' ? '↶ Fais demi-tour' : '↑ Continue tout droit';
   dire.textContent = texte + ' dans ' + distM(a, o, ...trace[v.i]) + ' m';
 }, 1000);
+setInterval(() => {
+  pois.object3D.visible = !cible;
+  fleches.forEach(f => f.style.visibility = cible ? 'hidden' : '');
+}, 300);
